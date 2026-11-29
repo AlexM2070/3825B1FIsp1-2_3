@@ -1,4 +1,4 @@
-#include <utmatrix.h>
+#include <../../../includes/Lab2/utmatrix.h>
 #include <stdexcept>
 #include <algorithm>
 
@@ -160,29 +160,10 @@ ValType TVector<ValType>::operator*(const TVector<ValType>& v) const {
 	return res;
 }
 
-template <class ValType>
-std::istream& operator>>(std::istream& in, TVector<ValType>& v) {
-	for (size_t i = 0; i < v.Size; i++) {
-		in >> v.pVector[i];
-	}
-	return in;
-}
-
-template <class ValType>
-std::ostream& operator<<(std::ostream& out, const TVector<ValType>& v) {
-	for (size_t i = 0; i < v.Size; i++) {
-		out << v.pVector[i] << ' ';
-	}
-	return out;
-}
-
 //TMatrix
 template <class ValType>
-TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>(s, 0) {
-	if (s > MAX_MATRIX_SIZE) {
-		throw std::invalid_argument("The matrix size exceeds max_matrix_size");
-	}
-	for (size_t i = 0; i < s; i++) {
+TMatrix<ValType>::TMatrix(int s) : TVector<TVector<ValType>>((s < 0 || s > MAX_MATRIX_SIZE)	? throw std::invalid_argument("The matrix size exceeds max_matrix_size") : s, 0) {
+	for (int i = 0; i < s; i++) {
 		(*this)[i] = TVector<ValType>(s - i, i);
 	}
 }
@@ -217,20 +198,4 @@ TMatrix<ValType> TMatrix<ValType>::operator+(const TMatrix& mt) const {
 template<class ValType>
 TMatrix<ValType> TMatrix<ValType>::operator-(const TMatrix& mt) const {
 	return TVector<TVector<ValType>>::operator-(mt);
-}
-
-template<class ValType>
-std::istream& operator>>(std::istream& in, TMatrix<ValType>& mt) {
-	for (size_t i = 0; i < mt.Size; i++) {
-		in >> mt.pVector[i];
-	}
-	return in;
-}
-
-template<class ValType>
-std::ostream& operator<<(std::ostream& out, const TMatrix<ValType>& mt) {
-	for (size_t i = 0; i < mt.Size; i++) {
-		out << mt.pVector[i] << std::endl;
-	}
-	return out;
 }

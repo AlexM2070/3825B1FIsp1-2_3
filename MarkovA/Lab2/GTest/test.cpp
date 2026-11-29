@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include <utmatrix.h>
-#include <_utmatrix.h>
+#include <../../../includes/Lab2/utmatrix.h>
+#include <../Lab2/_utmatrix.h>
 
 //TVector
 TEST(TestTVector, Create_TVector) {
