@@ -1,5 +1,5 @@
 #pragma once
-#include "../../../../includes/Lab2/utmatrix.h" // ”кажите ваш относительный путь
+#include "../../../../includes/Lab2/utmatrix.h" 
 #include <stdexcept>
 
 // TVector
@@ -160,10 +160,23 @@ TMatrix<ValType>::TMatrix(const TMatrix& mt) : TVector<TVector<ValType>>(mt) {
 }
 
 template <class ValType>
-TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>>& mt) : TVector<TVector<ValType>>(mt) {
-    for (int i = 0; i < this->Size - this->StartIndex; ++i) {
-        if (this->pVector[i].GetStartIndex() != i) {
-            throw std::invalid_argument("Invalid structure");
+TMatrix<ValType>::TMatrix(const TVector<TVector<ValType>>& mt):TVector<TVector<ValType>>(mt){   
+    const int n = this->Size;
+
+    if (n < 0 || n > MAX_MATRIX_SIZE) {
+        throw std::invalid_argument("invalid matrix size");
+    }
+    if (this->StartIndex != 0) {
+        throw std::invalid_argument("outer vector StartIndex must be 0");
+    }
+    for (int i = 0; i < n; ++i) {
+        const TVector<ValType>& row = this->pVector[i];
+
+        if (row.GetStartIndex() != i) {
+            throw std::invalid_argument("row  mismatch");
+        }
+        if (row.GetSize() != n) {
+            throw std::invalid_argument("row  mismatch");
         }
     }
 }

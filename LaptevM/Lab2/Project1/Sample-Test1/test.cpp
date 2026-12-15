@@ -205,3 +205,29 @@ TEST(TMatrixTest, StartIndexChain) {
     EXPECT_EQ(m3[1].GetStartIndex(), 1);
     EXPECT_EQ(m3[2].GetStartIndex(), 2);
 }
+TEST(TMatrixTest, RejectsInvalidStructure) {
+    // Неверный StartIndex
+    {
+        TVector<TVector<int>> bad(2);
+        bad[0] = TVector<int>(2, 0);
+        bad[1] = TVector<int>(2, 0); 
+        EXPECT_THROW(TMatrix<int> m(bad), std::invalid_argument);    }
+    {
+        TVector<TVector<int>> bad(2);
+        bad[0] = TVector<int>(3, 0); 
+        bad[1] = TVector<int>(2, 1);
+        EXPECT_THROW(TMatrix<int> m(bad), std::invalid_argument);    }
+    {
+        TVector<TVector<int>> bad(3);
+        bad[0] = TVector<int>(3, 0);
+        bad[1] = TVector<int>(2, 1); 
+        bad[2] = TVector<int>(3, 2);
+        EXPECT_THROW(TMatrix<int> m(bad), std::invalid_argument);    }
+    {
+        TVector<TVector<int>> good(3);
+        good[0] = TVector<int>(3, 0);
+        good[1] = TVector<int>(3, 1);
+        good[2] = TVector<int>(3, 2);
+        EXPECT_NO_THROW(TMatrix<int> m(good));
+    }
+}
