@@ -1,29 +1,25 @@
 #pragma once
-#include "..\Lab2\utmatrix.h"
+#include "..\includes\Lab2\utmatrix.h"
 #include <stdexcept>
 
 
 template <class ValType>
 TVector<ValType>::TVector(int s, int si) {
-    if (s<0 || s>MAX_VECTOR_SIZE) throw std::out_of_range("out of range");
-    if (si < 0 || (s > 0 && si >= s) || (s == 0 && si > 0)) throw std::out_of_range("out of range");
+    if (s<0) throw std::out_of_range("out of range");
+    if (si < 0) throw std::out_of_range("out of range");
+    if (s > MAX_VECTOR_SIZE) throw std::invalid_argument("The vector length exceeds max_vector_size");
     Size = s; StartIndex = si;
-    int k = Size - StartIndex;
-    pVector = (k > 0) ? new ValType[k]() : nullptr;
+    pVector = new ValType[Size]();
 }
 
 template <class ValType>
 TVector<ValType>::TVector(const TVector& v) {
-    Size = v.Size; StartIndex = v.StartIndex;
-    int k = Size - StartIndex;
-    if (k > 0) {
-        pVector = new ValType[k];
-        int j = 0;
-        while (j < k) { pVector[j] = v.pVector[j]; ++j; }
-    }
-    else pVector = nullptr;
+    Size(v.Size); StartIndex(v.StartIndex);
+    pVector = new ValType[k];
+    for (size_t i = 0; i < Size; i++) {
+		pVector[i] = v.pVector[i];
+	}
 }
-
 template <class ValType>
 TVector<ValType>::~TVector() {
     delete[] pVector;
@@ -31,14 +27,14 @@ TVector<ValType>::~TVector() {
 
 template <class ValType>
 ValType& TVector<ValType>::operator[](int pos) {
-    if (pos < StartIndex || pos >= Size) throw std::out_of_range("out of range");
+    if (pos < StartIndex || pos >= Size + StartIndex) throw std::out_of_range("out of range");
     int off = pos - StartIndex;
     return pVector[off];
 }
 
 template <class ValType>
 const ValType& TVector<ValType>::operator[](int pos) const {
-    if (pos < StartIndex || pos >= Size) throw std::out_of_range("out of range");
+    if (pos < StartIndex || pos >= Size + StartIndex) throw std::out_of_range("out of range");
     int off = pos - StartIndex;
     return pVector[off];
 }
@@ -79,49 +75,49 @@ TVector<ValType>& TVector<ValType>::operator=(const TVector& v) {
 
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator+(const ValType& val) const {
-    TVector<ValType> r(*this);
+    TVector<ValType> res(*this);
     int k = Size - StartIndex;
     int i = 0;
     while (i < k) { r.pVector[i] = r.pVector[i] + val; ++i; }
-    return r;
+    return res;
 }
 
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator-(const ValType& val) const {
-    TVector<ValType> r(*this);
+    TVector<ValType> res(*this);
     int k = Size - StartIndex;
     int i = 0;
     while (i < k) { r.pVector[i] = r.pVector[i] - val; ++i; }
-    return r;
+    return res;
 }
 
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator*(const ValType& val) const {
-    TVector<ValType> r(*this);
+    TVector<ValType> res(*this);
     int k = Size - StartIndex;
     int i = 0;
     while (i < k) { r.pVector[i] = r.pVector[i] * val; ++i; }
-    return r;
+    return res;
 }
 
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator+(const TVector& v) const {
     if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("invalid size");
-    TVector<ValType> r(*this);
+    TVector<ValType> res(*this);
     int k = Size - StartIndex;
     int i = 0;
     while (i < k) { r.pVector[i] = r.pVector[i] + v.pVector[i]; ++i; }
-    return r;
+    return res;
 }
 
 template <class ValType>
 TVector<ValType> TVector<ValType>::operator-(const TVector& v) const {
     if (Size != v.Size || StartIndex != v.StartIndex) throw std::invalid_argument("invalid size");
-    TVector<ValType> r(*this);
+    TVector<ValType> res(*this);
     int k = Size - StartIndex;
     int i = 0;
     while (i < k) { r.pVector[i] = r.pVector[i] - v.pVector[i]; ++i; }
-    return r;
+    return res;
 }
 
 template <class ValType>
@@ -142,9 +138,9 @@ inline int check_matrix_size(int s) {
 
 template <class ValType>
 TMatrix<ValType>::TMatrix(int s) :TVector<TVector<ValType>>(check_matrix_size(s)) {
-    int row = 0;
-    while (row < s) {
-        this->pVector[row] = TVector<ValType>(s, row);
+    int i = 0;
+    while (i < s) {
+        this->pVector[i] = TVector<ValType>(s, i);
         ++row;
     }
 }
