@@ -156,11 +156,7 @@ TEST(TPostfixTest, VariableNamesWithDigits) {
     tp.toPostfix();
     EXPECT_EQ(tp.getPostfix(), "x1 y2 +");
 }
-
-// ============================================================
 // TPostfix Ч toPostfix (ошибки)
-// ============================================================
-
 TEST(TPostfixErrorTest, InvalidCharacter) {
     TPostfix tp("2 $ 3");
     tp.toPostfix();

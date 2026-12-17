@@ -42,6 +42,7 @@ bool TPostfix::isVariable(std::string s) {
     for (int i = 0; i < (int)s.size(); i++) {
         if (!isalnum((unsigned char)s[i]) && s[i] != '_') return false;
     }
+    if (s == "sin" || s == "cos" || s == "ln" || s == "exp") return false;
     return true;
 }
 
@@ -64,7 +65,6 @@ void TPostfix::tokenize() {
             i++;
             continue;
         }
-
         // число
         if (isdigit((unsigned char)c) || c == '.') {
             int start = i;
@@ -74,7 +74,6 @@ void TPostfix::tokenize() {
             tokens.push_back(infix.substr(start, i - start));
             continue;
         }
-
         // переменная или функция
         if (isalpha((unsigned char)c)) {
             int start = i;
@@ -84,18 +83,14 @@ void TPostfix::tokenize() {
             tokens.push_back(infix.substr(start, i - start));
             continue;
         }
-
-        // скобки и операторы
         if (c == '(' || c == ')' || c == '+' || c == '-' || c == '*' || c == '/') {
             std::string t(1, c);
             tokens.push_back(t);
             i++;
             continue;
         }
-
-        // неизвестный символ
         std::cout << "Ошибка: недопустимый символ '" << c
-                  << "' в позиции " << i << std::endl;
+            << "' в позиции " << i << std::endl;
         tokens.clear();
         return;
     }
@@ -129,6 +124,20 @@ void TPostfix::toPostfix() {
             expectOperand = false;
             unaryMinusAllowed = false;
         }
+        else if (isFunction(t)) {
+            if (!expectOperand) {
+                std::cout << "Ошибка: функция не на месте, позиция " << i << std::endl;
+                tokens.clear();
+                return;
+            }
+            ops.push(t);
+            if (i + 1 >= (int)tokens.size() || tokens[i + 1] != "(") {
+                std::cout << "Ошибка: после функции ожидается '(' в позиции " << i << std::endl;
+                tokens.clear();
+                return;
+            }
+            unaryMinusAllowed = true;
+        }
         else if (isVariable(t)) {
             if (!expectOperand) {
                 std::cout << "Ошибка: лишняя переменная в позиции " << i << std::endl;
@@ -138,21 +147,6 @@ void TPostfix::toPostfix() {
             output.push_back(t);
             expectOperand = false;
             unaryMinusAllowed = false;
-        }
-        else if (isFunction(t)) {
-            if (!expectOperand) {
-                std::cout << "Ошибка: функция не на месте, позиция " << i << std::endl;
-                tokens.clear();
-                return;
-            }
-            ops.push(t);
-            // после функции должна идти скобка
-            if (i + 1 >= (int)tokens.size() || tokens[i + 1] != "(") {
-                std::cout << "Ошибка: после функции ожидается '(' в позиции " << i << std::endl;
-                tokens.clear();
-                return;
-            }
-            unaryMinusAllowed = true;
         }
         else if (t == "(") {
             ops.push(t);
@@ -177,8 +171,6 @@ void TPostfix::toPostfix() {
             }
 
             ops.pop(); // удаляем '('
-
-            // если на вершине функция — выталкиваем её
             if (!ops.isEmpty() && isFunction(ops.top())) {
                 output.push_back(ops.pop());
             }
@@ -187,7 +179,7 @@ void TPostfix::toPostfix() {
             unaryMinusAllowed = false;
         }
         else if (t == "-" && expectOperand && unaryMinusAllowed) {
-            // унарный минус: заменяем на "0 -"
+            // унарный минус заменяем на 0 -
             output.push_back("0");
             ops.push("-");
             expectOperand = true;
@@ -201,7 +193,7 @@ void TPostfix::toPostfix() {
             }
 
             while (!ops.isEmpty() && isOperator(ops.top()) &&
-                   priority(ops.top()) >= priority(t)) {
+                priority(ops.top()) >= priority(t)) {
                 output.push_back(ops.pop());
             }
 
@@ -209,14 +201,17 @@ void TPostfix::toPostfix() {
             expectOperand = true;
             unaryMinusAllowed = true;
         }
+        else {
+            std::cout << "Ошибка: неизвестный токен '" << t << "' в позиции " << i << std::endl;
+            tokens.clear();
+            return;
+        }
     }
-
     if (expectOperand) {
         std::cout << "Ошибка: выражение обрывается оператором" << std::endl;
         tokens.clear();
         return;
     }
-
     while (!ops.isEmpty()) {
         if (ops.top() == "(") {
             std::cout << "Ошибка: не закрыта скобка" << std::endl;
@@ -225,8 +220,6 @@ void TPostfix::toPostfix() {
         }
         output.push_back(ops.pop());
     }
-
-    // собираем строку ОПЗ
     postfix = "";
     for (int i = 0; i < (int)output.size(); i++) {
         if (i > 0) postfix += " ";
@@ -236,7 +229,7 @@ void TPostfix::toPostfix() {
     tokens = output;
 }
 
-// Вычисление: спрашиваем переменные с консоли
+// переменные с консоли
 double TPostfix::calculate() {
     std::map<std::string, double> vars;
 
@@ -255,23 +248,28 @@ double TPostfix::calculate() {
     return calculate(vars);
 }
 
-// Вычисление по готовым значениям переменных
+// готовые значения переменных
 double TPostfix::calculate(std::map<std::string, double> vars) {
     if (tokens.empty()) {
         std::cout << "Ошибка: выражение не переведено в ОПЗ" << std::endl;
         return 0;
     }
-
     TStack<double> st(200);
-
     for (int i = 0; i < (int)tokens.size(); i++) {
         std::string t = tokens[i];
-
         if (isNumber(t)) {
             double d;
             std::istringstream iss(t);
             iss >> d;
             st.push(d);
+        }
+        else if (isFunction(t)) {
+            if (st.isEmpty()) {
+                std::cout << "Ошибка: нет аргумента для " << t << std::endl;
+                return 0;
+            }
+            double a = st.pop();
+            st.push(sin(a));
         }
         else if (isVariable(t)) {
             if (vars.find(t) == vars.end()) {
@@ -299,16 +297,11 @@ double TPostfix::calculate(std::map<std::string, double> vars) {
                 st.push(a / b);
             }
         }
-        else if (isFunction(t)) {
-            if (st.isEmpty()) {
-                std::cout << "Ошибка: нет аргумента для " << t << std::endl;
-                return 0;
-            }
-            double a = st.pop();
-            st.push(sin(a));
+        else {
+            std::cout << "Ошибка: неизвестный токен " << t << std::endl;
+            return 0;
         }
     }
-
     if (st.size() != 1) {
         std::cout << "Ошибка: некорректное выражение" << std::endl;
         return 0;
