@@ -1,5 +1,5 @@
 ﻿#include "pch.h"
-#include "..\KurochkinM\lab2\lab2\rutmatrix.h"
+#include "rutmatrix.h"
 
 TEST(MyVec, BasicCtor) {
     EXPECT_NO_THROW(TVector<int> a(6));
