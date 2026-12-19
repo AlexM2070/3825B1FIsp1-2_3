@@ -292,3 +292,12 @@ TEST(TPostfixScenarioTest, FullPipelineWithVariables) {
     };
     EXPECT_DOUBLE_EQ(tp.calculate(vars), 14.0);
 }
+TEST(TPostfixBugTest, UnaryMinusWithDivisionInMiddle) {
+
+    TPostfix tp("2 / -3 / 4");
+    tp.toPostfix();
+
+    EXPECT_EQ(tp.getPostfix(), "2 0 3 - / 4 /");
+
+    EXPECT_NEAR(tp.calculate({}), -1.0 / 6.0, 1e-9);
+}
