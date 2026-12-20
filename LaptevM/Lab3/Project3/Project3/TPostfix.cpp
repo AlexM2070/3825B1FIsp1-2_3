@@ -18,7 +18,7 @@ std::string TPostfix::getPostfix() {
 }
 
 bool TPostfix::isOperator(std::string s) {
-    if (s == "+" || s == "-" || s == "*" || s == "/") return true;
+    if (s == "+" || s == "-" || s == "*" || s == "/" || s == "u-") return true;
     return false;
 }
 
@@ -49,6 +49,7 @@ bool TPostfix::isVariable(std::string s) {
 int TPostfix::priority(std::string op) {
     if (op == "+" || op == "-") return 1;
     if (op == "*" || op == "/") return 2;
+    if (op == "u-") return 3;
     return 0;
 }
 
@@ -97,6 +98,34 @@ void TPostfix::tokenize() {
     }
 }
 
+void TPostfix::insertImplicitMultiply() {
+    if (tokens.empty()) return;
+
+    std::vector<std::string> result;
+
+    for (int i = 0; i < (int)tokens.size(); i++) {
+        std::string cur = tokens[i];
+
+        if (i > 0) {
+            std::string prev = tokens[i - 1];
+
+            bool prevIsOperandEnd =
+                isNumber(prev) || isVariable(prev) || prev == ")";
+
+            bool curIsOperandStart =
+                isNumber(cur) || isVariable(cur) || isFunction(cur) || cur == "(";
+
+            if (prevIsOperandEnd && curIsOperandStart) {
+                result.push_back("*");
+            }
+        }
+
+        result.push_back(cur);
+    }
+
+    tokens = result;
+}
+
 void TPostfix::toPostfix() {
     tokenize();
 
@@ -105,12 +134,13 @@ void TPostfix::toPostfix() {
         return;
     }
 
+    insertImplicitMultiply();
+
     std::vector<std::string> output;
     TStack<std::string> ops(200);
 
     bool expectOperand = true;
     bool unaryMinusAllowed = true;
-    bool topIsUnaryMinus = false;   // <-- Ќќ¬џ… ‘Ћј√
 
     for (int i = 0; i < (int)tokens.size(); i++) {
         std::string t = tokens[i];
@@ -124,7 +154,6 @@ void TPostfix::toPostfix() {
             output.push_back(t);
             expectOperand = false;
             unaryMinusAllowed = false;
-            
         }
         else if (isFunction(t)) {
             if (!expectOperand) {
@@ -139,7 +168,6 @@ void TPostfix::toPostfix() {
                 return;
             }
             unaryMinusAllowed = true;
-            topIsUnaryMinus = false;
         }
         else if (isVariable(t)) {
             if (!expectOperand) {
@@ -150,25 +178,17 @@ void TPostfix::toPostfix() {
             output.push_back(t);
             expectOperand = false;
             unaryMinusAllowed = false;
-            
         }
         else if (t == "(") {
             ops.push(t);
             expectOperand = true;
             unaryMinusAllowed = true;
-            topIsUnaryMinus = false;
         }
         else if (t == ")") {
             if (expectOperand) {
                 std::cout << "ќшибка: пустые скобки в позиции " << i << std::endl;
                 tokens.clear();
                 return;
-            }
-
-            // если на вершине унарный минус Ч выталкиваем его первым
-            if (topIsUnaryMinus) {
-                output.push_back(ops.pop());
-                topIsUnaryMinus = false;
             }
 
             while (!ops.isEmpty() && ops.top() != "(") {
@@ -191,9 +211,8 @@ void TPostfix::toPostfix() {
             unaryMinusAllowed = false;
         }
         else if (t == "-" && expectOperand && unaryMinusAllowed) {
-            output.push_back("0");
-            ops.push("-");
-            topIsUnaryMinus = true;    // <-- помечаем
+            // ”нарный минус Ч кладЄм "u-" в стек как оператор с приоритетом 3
+            ops.push("u-");
             expectOperand = true;
             unaryMinusAllowed = true;
         }
@@ -202,12 +221,6 @@ void TPostfix::toPostfix() {
                 std::cout << "ќшибка: оператор без операнда в позиции " << i << std::endl;
                 tokens.clear();
                 return;
-            }
-
-            // если на вершине унарный минус Ч выталкиваем его первым
-            if (topIsUnaryMinus) {
-                output.push_back(ops.pop());
-                topIsUnaryMinus = false;
             }
 
             while (!ops.isEmpty() && isOperator(ops.top()) &&
@@ -230,12 +243,6 @@ void TPostfix::toPostfix() {
         std::cout << "ќшибка: выражение обрываетс€ оператором" << std::endl;
         tokens.clear();
         return;
-    }
-
-    // если в конце осталс€ унарный минус на вершине Ч выталкиваем
-    if (topIsUnaryMinus) {
-        output.push_back(ops.pop());
-        topIsUnaryMinus = false;
     }
 
     while (!ops.isEmpty()) {
@@ -290,6 +297,14 @@ double TPostfix::calculate(std::map<std::string, double> vars) {
             std::istringstream iss(t);
             iss >> d;
             st.push(d);
+        }
+        else if (t == "u-") {
+            if (st.isEmpty()) {
+                std::cout << "ќшибка: нет операнда дл€ унарного минуса" << std::endl;
+                return 0;
+            }
+            double a = st.pop();
+            st.push(-a);
         }
         else if (isFunction(t)) {
             if (st.isEmpty()) {

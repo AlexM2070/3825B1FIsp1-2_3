@@ -10,6 +10,7 @@ private:
     std::vector<std::string> tokens;
 
     void tokenize();
+    void insertImplicitMultiply();
     int priority(std::string op);
     bool isOperator(std::string s);
     bool isFunction(std::string s);

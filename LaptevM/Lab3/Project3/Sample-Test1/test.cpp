@@ -96,7 +96,6 @@ TEST(TPostfixTest, GetPostfixEmptyBeforeConversion) {
 
 // TPostfix Ч toPostfix (корректные)
 
-
 TEST(TPostfixTest, PriorityMulOverAdd) {
     TPostfix tp("2 + 3 * 4");
     tp.toPostfix();
@@ -118,13 +117,13 @@ TEST(TPostfixTest, NestedParentheses) {
 TEST(TPostfixTest, UnaryMinusAtStart) {
     TPostfix tp("-5 + 3");
     tp.toPostfix();
-    EXPECT_EQ(tp.getPostfix(), "0 5 - 3 +");
+    EXPECT_EQ(tp.getPostfix(), "5 u- 3 +");
 }
 
 TEST(TPostfixTest, UnaryMinusAfterOpenBracket) {
     TPostfix tp("(-5) * 2");
     tp.toPostfix();
-    EXPECT_EQ(tp.getPostfix(), "0 5 - 2 *");
+    EXPECT_EQ(tp.getPostfix(), "5 u- 2 *");
 }
 
 TEST(TPostfixTest, VariableInExpression) {
@@ -156,7 +155,9 @@ TEST(TPostfixTest, VariableNamesWithDigits) {
     tp.toPostfix();
     EXPECT_EQ(tp.getPostfix(), "x1 y2 +");
 }
+
 // TPostfix Ч toPostfix (ошибки)
+
 TEST(TPostfixErrorTest, InvalidCharacter) {
     TPostfix tp("2 $ 3");
     tp.toPostfix();
@@ -174,7 +175,6 @@ TEST(TPostfixErrorTest, TwoOperandsInRow) {
     tp.toPostfix();
     EXPECT_EQ(tp.getPostfix(), "");
 }
-
 
 TEST(TPostfixErrorTest, EmptyParentheses) {
     TPostfix tp("()");
@@ -223,6 +223,7 @@ TEST(TPostfixCalcTest, SimpleDivision) {
 TEST(TPostfixCalcTest, ParenthesizedNegation) {
     TPostfix tp("-(2 + 3) * 4");
     tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 3 + u- 4 *");
     EXPECT_DOUBLE_EQ(tp.calculate({}), -20.0);
 }
 
@@ -245,7 +246,6 @@ TEST(TPostfixCalcTest, SingleVariable) {
     std::map<std::string, double> vars = { {"x", 42.5} };
     EXPECT_DOUBLE_EQ(tp.calculate(vars), 42.5);
 }
-
 
 TEST(TPostfixCalcTest, FunctionSin) {
     TPostfix tp("sin(0)");
@@ -280,7 +280,8 @@ TEST(TPostfixCalcErrorTest, CalculateWithoutToPostfix) {
     EXPECT_DOUBLE_EQ(tp.calculate({}), 0.0);
 }
 
-// TPostfix 
+// TPostfix Ч сценарии
+
 TEST(TPostfixScenarioTest, FullPipelineWithVariables) {
     TPostfix tp("a * (b + c) - sin(d)");
     tp.toPostfix();
@@ -292,12 +293,79 @@ TEST(TPostfixScenarioTest, FullPipelineWithVariables) {
     };
     EXPECT_DOUBLE_EQ(tp.calculate(vars), 14.0);
 }
-TEST(TPostfixBugTest, UnaryMinusWithDivisionInMiddle) {
 
+TEST(TPostfixBugTest, UnaryMinusWithDivisionInMiddle) {
     TPostfix tp("2 / -3 / 4");
     tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 3 u- / 4 /");
+    EXPECT_NEAR(tp.calculate({}), -1.0 / 6.0, 1e-9);
+}
 
-    EXPECT_EQ(tp.getPostfix(), "2 0 3 - / 4 /");
+// Ќе€вное умножение
 
+TEST(TPostfixImplicitMulTestNEW, NumberAndParentheses) {
+    TPostfix tp("2(3)");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 3 *");
+    EXPECT_DOUBLE_EQ(tp.calculate({}), 6.0);
+}
+
+TEST(TPostfixImplicitMulTestNEW, ExpressionInParentheses) {
+    TPostfix tp("2(3 + 4)");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 3 4 + *");
+    EXPECT_DOUBLE_EQ(tp.calculate({}), 14.0);
+}
+
+TEST(TPostfixImplicitMulTestNEW, TwoParentheses) {
+    TPostfix tp("(2)(3)");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 3 *");
+    EXPECT_DOUBLE_EQ(tp.calculate({}), 6.0);
+}
+
+TEST(TPostfixImplicitMulTestNEW, NumberBeforeSin) {
+    TPostfix tp("2sin(0)");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 0 sin *");
+    EXPECT_DOUBLE_EQ(tp.calculate({}), 0.0);
+}
+
+TEST(TPostfixImplicitMulTestNEW, NumberBeforeVariable) {
+    TPostfix tp("2x");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 x *");
+    std::map<std::string, double> vars = { {"x", 5} };
+    EXPECT_DOUBLE_EQ(tp.calculate(vars), 10.0);
+}
+
+TEST(TPostfixImplicitMulTestNEW, VariableBeforeParentheses) {
+    TPostfix tp("x(y)");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "x y *");
+    std::map<std::string, double> vars = { {"x", 2}, {"y", 3} };
+    EXPECT_DOUBLE_EQ(tp.calculate(vars), 6.0);
+}
+
+// ”нарный минус Ч расширенные случаи
+
+TEST(TPostfixUnaryMinusTestNEW, BeforeFunction) {
+    TPostfix tp("-sin(0) + 1");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "0 sin u- 1 +");
+    EXPECT_DOUBLE_EQ(tp.calculate({}), 1.0);
+}
+
+TEST(TPostfixUnaryMinusTestNEW, DoubleMinus) {
+    TPostfix tp("--5");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "5 u- u-");
+    EXPECT_DOUBLE_EQ(tp.calculate({}), 5.0);
+}
+
+TEST(TPostfixUnaryMinusTestNEW, WithDivisionInMiddle) {
+    TPostfix tp("2 / -3 / 4");
+    tp.toPostfix();
+    EXPECT_EQ(tp.getPostfix(), "2 3 u- / 4 /");
     EXPECT_NEAR(tp.calculate({}), -1.0 / 6.0, 1e-9);
 }
