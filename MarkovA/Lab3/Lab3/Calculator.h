@@ -30,7 +30,7 @@ public:
 class TPostfix {
 private:
     std::string infix;                       // Исходное выражение (инфиксная форма без пробелов)
-    std::string postfix;                     // Готовая строка в обратной польской записи без пробелов
+    std::string postfix;                     // Готовая строка в обратной польской записи
     std::vector<std::string> postfixLexemes; // ОПЗ в виде отдельных лексем (нужно для корректного вычисления)
 
     int GetPriority(const std::string& op) const; // Возвращает приоритет операции/функции
@@ -258,6 +258,9 @@ std::string TPostfix::ToPostfix() {
     postfixLexemes = lexemes;
     postfix.clear();
     for (size_t k = 0; k < postfixLexemes.size(); k++) {
+        if (k > 0) {
+            postfix += ' ';
+        }
         postfix += postfixLexemes[k];
     }
 
@@ -342,9 +345,11 @@ double TPostfix::Calculate(std::istream& istr, std::ostream& ostr) const {
             }
 
             if (!exists) {
-                double val;
+                double val = 0.0;
                 ostr << "Enter " << lexeme << ": ";
-                istr >> val;
+                if (!(istr >> val)) {
+                    throw std::invalid_argument("Invalid input for variable '" + lexeme + "'");
+                }
                 values.push_back({ lexeme, val });
             }
         }

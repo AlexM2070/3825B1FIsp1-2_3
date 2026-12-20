@@ -60,7 +60,7 @@ TEST(TestTStack, Operator_Comparison) {
 TEST(TestTPostfix, Constructor_GetInfix_GetPostfix) {
     TPostfix p1("a+b*c");
     EXPECT_EQ(p1.GetInfix(), "a+b*c");
-    EXPECT_EQ(p1.GetPostfix(), "abc*+");
+    EXPECT_EQ(p1.GetPostfix(), "a b c * +");
 
     TPostfix p2("42.5");
     EXPECT_EQ(p2.GetInfix(), "42.5");
@@ -72,15 +72,17 @@ TEST(TestTPostfix, Constructor_GetInfix_GetPostfix) {
 }
 
 TEST(TestTPostfix, Operations_And_Parentheses) {
-    EXPECT_EQ(TPostfix("a/b/c-d").ToPostfix(), "ab/c/d-");
-    EXPECT_EQ(TPostfix("((a+b)*(c-d))/e").ToPostfix(), "ab+cd-*e/");
-    EXPECT_EQ(TPostfix("10.5-2.5*(3+1)/2").ToPostfix(), "10.52.531+*2/-");
+    EXPECT_EQ(TPostfix("12+3").GetPostfix(), "12 3 +");
+    EXPECT_EQ(TPostfix("1+23").GetPostfix(), "1 23 +");
+    EXPECT_EQ(TPostfix("a/b/c-d").ToPostfix(), "a b / c / d -");
+    EXPECT_EQ(TPostfix("((a+b)*(c-d))/e").ToPostfix(), "a b + c d - * e /");
+    EXPECT_EQ(TPostfix("10.5-2.5*(3+1)/2").ToPostfix(), "10.5 2.5 3 1 + * 2 / -");
 }
 
 TEST(TestTPostfix, ToPostfix_Unary_Minus_And_Ln) {
-    EXPECT_EQ(TPostfix("(-b+c)-d").ToPostfix(), "b~c+d-");
-    EXPECT_EQ(TPostfix("-(a+b)").ToPostfix(), "ab+~");
-    EXPECT_EQ(TPostfix("-ln(ln(x))").ToPostfix(), "xlnln~");
+    EXPECT_EQ(TPostfix("(-b+c)-d").ToPostfix(), "b ~ c + d -");
+    EXPECT_EQ(TPostfix("-(a+b)").ToPostfix(), "a b + ~");
+    EXPECT_EQ(TPostfix("-ln(ln(x))").ToPostfix(), "x ln ln ~");
 }
 
 // Вспомогательная функция: проверяет выброс std::invalid_argument и наличие нужной позиции в тексте ошибки
@@ -136,4 +138,11 @@ TEST(TestTPostfix, Calculate_Console_Input) {
 
     EXPECT_NEAR(p.Calculate(in, out), 12.5, 1e-9);
     EXPECT_EQ(out.str(), "Enter a: Enter b: Enter c: ");
+
+    std::istringstream badIn("abc");
+    std::ostringstream errOut;
+    EXPECT_THROW(p.Calculate(badIn, errOut), std::invalid_argument);
+
+    std::istringstream shortIn("2.5 4");
+    EXPECT_THROW(p.Calculate(shortIn, errOut), std::invalid_argument);
 }
