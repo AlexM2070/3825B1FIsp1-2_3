@@ -1,4 +1,5 @@
 #pragma once
+
 #include <cstddef>
 #include <stdexcept>
 
@@ -12,8 +13,14 @@ private:
     // расширение массива при нехватке места
     void resize(size_t new_cap) {
         T* tmp = new T[new_cap];
-        for (size_t i = 0; i < len; ++i) {
-            tmp[i] = arr[i];
+        try {
+            for (size_t i = 0; i < len; ++i) {
+                tmp[i] = arr[i];
+            }
+        }
+        catch (...) {
+            delete[] tmp;
+            throw;
         }
         delete[] arr;
         arr = tmp;
@@ -31,16 +38,28 @@ public:
         cap = other.cap;
         len = other.len;
         arr = new T[cap];
-        for (size_t i = 0; i < len; ++i) {
-            arr[i] = other.arr[i];
+        try {
+            for (size_t i = 0; i < len; ++i) {
+                arr[i] = other.arr[i];
+            }
+        }
+        catch (...) {
+            delete[] arr;
+            throw;
         }
     }
 
     TStack& operator=(const TStack& other) {
         if (this == &other) return *this;
         T* tmp = new T[other.cap];
-        for (size_t i = 0; i < other.len; ++i) {
-            tmp[i] = other.arr[i];
+        try {
+            for (size_t i = 0; i < other.len; ++i) {
+                tmp[i] = other.arr[i];
+            }
+        }
+        catch (...) {
+            delete[] tmp;
+            throw;
         }
         delete[] arr;
         arr = tmp;
@@ -60,7 +79,8 @@ public:
         if (len == cap) {
             resize(cap * 2);
         }
-        arr[len++] = val;
+        arr[len] = val;
+        ++len;
     }
 
     void pop() {

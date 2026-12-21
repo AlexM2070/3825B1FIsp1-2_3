@@ -122,7 +122,14 @@ TEST(TPostfixTest, parens_check) {
 
 TEST(TPostfixTest, unary_minus_rpn) {
     TPostfix p("-5 + (-2)");
-    EXPECT_EQ(p.getPostfix(), "5 neg 2 neg +");
+    EXPECT_EQ(p.getPostfix(), "5 u- 2 u- +");
+}
+
+TEST(TPostfixTest, var_named_neg) {
+    TPostfix p("neg");
+    std::vector<std::pair<std::string, double>> v;
+    v.push_back(std::make_pair("neg", 2.0));
+    EXPECT_NEAR(p.evalWithVars(v), 2.0, 1e-9);
 }
 
 TEST(TPostfixTest, sin_rpn) {
@@ -169,6 +176,13 @@ TEST(TPostfixTest, stream_ok) {
 TEST(TPostfixTest, stream_bad) {
     TPostfix p("a + 1");
     std::istringstream in("abc");
+    std::ostringstream out;
+    EXPECT_THROW(p.evalFromStream(in, out), std::runtime_error);
+}
+
+TEST(TPostfixTest, stream_trailing_chars) {
+    TPostfix p("x + 1");
+    std::istringstream in("2abc");
     std::ostringstream out;
     EXPECT_THROW(p.evalFromStream(in, out), std::runtime_error);
 }

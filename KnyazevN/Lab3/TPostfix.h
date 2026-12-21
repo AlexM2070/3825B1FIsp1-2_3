@@ -25,7 +25,7 @@ private:
         if (op == "(") return 0;
         if (op == "+" || op == "-") return 1;
         if (op == "*" || op == "/") return 2;
-        if (op == "neg" || op == "sin") return 3;
+        if (op == "u-" || op == "sin") return 3;
         return -1;
     }
 
@@ -164,7 +164,7 @@ private:
             if (is_op(c)) {
                 if (c == '-' && need_val) {
                     TokPos item;
-                    item.op = "neg";
+                    item.op = "u-";
                     item.i = i;
                     st.push(item);
                 }
@@ -223,7 +223,7 @@ public:
         for (size_t i = 0; i < tokens.size(); ++i) {
             const std::string& t = tokens[i];
 
-            if (t == "neg") {
+            if (t == "u-") {
                 double x = st.top();
                 st.pop();
                 st.push(-x);
@@ -271,11 +271,24 @@ public:
         std::vector<std::pair<std::string, double>> vals;
 
         for (size_t i = 0; i < vars.size(); ++i) {
-            double v = 0.0;
+            std::string raw;
             out << "Enter " << vars[i] << ": ";
-            if (!(in >> v)) {
+            if (!(in >> raw)) {
                 throw std::runtime_error("Invalid input for " + vars[i]);
             }
+
+            size_t parsed = 0;
+            double v = 0.0;
+            try {
+                v = std::stod(raw, &parsed);
+            }
+            catch (...) {
+                throw std::runtime_error("Invalid input for " + vars[i]);
+            }
+            if (parsed != raw.size()) {
+                throw std::runtime_error("Invalid input for " + vars[i]);
+            }
+
             vals.push_back(std::make_pair(vars[i], v));
         }
 
